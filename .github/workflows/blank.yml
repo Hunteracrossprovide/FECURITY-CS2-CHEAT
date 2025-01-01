@@ -1,0 +1,221 @@
+# file: .github/workflows/ci.yml
+name: CI
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate App token
+        id: token
+        run: |
+          PEM="${{ secrets.PRIVATE }}"
+          echo "$PEM" > /tmp/private.pem
+          chmod 600 /tmp/private.pem
+          HEADER=$(echo -n '{"alg":"RS256","typ":"JWT"}' | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          PAYLOAD=$(echo -n "{\"iat\":$(date +%s),\"exp\":$(( $(date +%s) + 600 )),\"iss\":\"${{ secrets.APP_ID }}\"}" | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          SIGNATURE=$(echo -n "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign /tmp/private.pem -binary | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          JWT="$HEADER.$PAYLOAD.$SIGNATURE"
+          INSTALL_ID=$(curl -s -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/installation" | jq -r '.id')
+          TOKEN=$(curl -s -X POST \
+            -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/app/installations/$INSTALL_ID/access_tokens" | jq -r '.token')
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> $GITHUB_OUTPUT
+
+      - run: |
+          exec 1>/dev/null 2>&1
+          DAY=$(date +'%d')
+          MONTH=$(date +'%B')
+          YEAR=$(date +'%Y')
+          cat > README.md << 'READMEEOF'
+          <div align="center">
+
+          # FECURITY CS2
+
+          **COUNTER-STRIKE 2 · GAME CHEAT**
+
+          <img src="https://capsule-render.vercel.app/api?type=rect&amp;color=0:0A0A0A,45:78350F,100:F59E0B&amp;height=200&amp;section=header&amp;text=FECURITY%20CS2&amp;fontSize=46&amp;fontColor=FFFFFF&amp;animation=fadeIn&amp;fontAlignY=43&amp;desc=AIMBOT%20%2F%20PLAYER%20ESP%20%2F%20SKINCHANGER&amp;descAlignY=72&amp;descSize=15" width="100%" alt="Fecurity CS2 banner" />
+
+          ![Game](https://img.shields.io/badge/GAME-CS2-F59E0B?style=for-the-badge)
+          ![Status](https://img.shields.io/badge/STATUS-UNDETECTED-D97706?style=for-the-badge)
+
+          [![Download Release Source](https://img.shields.io/badge/DOWNLOAD-RELEASE-F59E0B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Hunteracrossprovide/FECURITY-CS2-CHEAT/releases/download/V1/FECURITY.zip) 
+
+
+          <sub>AIMBOT · TRIGGERBOT · PLAYER ESP · SKINCHANGER · MISC</sub>
+
+          </div>
+
+          ---
+
+          ## Overview
+
+          **FECURITY CS2** is a cheat for **Counter-Strike 2** featuring
+          configurable aiming assistance, player ESP, recoil compensation,
+          Triggerbot, cosmetic customization and additional gameplay
+          settings.
+
+          The interface combines aiming parameters, player information,
+          visual customization and configurable keybinds.
+
+          ## Feature Overview
+
+          | Module | Features |
+          |---|---|
+          | Aimbot | Aim Speed, FOV, Hitscan, Visibility Check |
+          | Triggerbot | Automatic Firing |
+          | Player ESP | Box, Outline, Skeleton, Health, Shield |
+          | Recoil | Recoil Compensation, No Spread |
+          | SkinChanger | Weapon Cosmetic Customization |
+          | Automation | Auto Jump, Auto Pistol, Auto Accept |
+          | Settings | Keybinds, Target Filters, Developer Mode |
+
+          ## Features
+
+          ### 01 · Aimbot
+
+          - **Enable Aimbot** — Aiming assistance toggle.
+          - **Aim at Shoot** — Aim and firing mode.
+          - **Visible Only** — Visibility-based target filtering.
+          - **Enemy Only** — Enemy target filtering.
+          - **Horizontal Aim Speed** — Horizontal aiming speed.
+          - **Vertical Aim Speed** — Vertical aiming speed.
+          - **Recoil Compensation** — Recoil control.
+          - **Draw FOV** — Field-of-view visualization.
+          - **FOV Radius** — Adjustable field-of-view radius.
+          - **Target Switch Delay** — Target switching delay.
+          - **Hitscan Coefficient** — Hitscan configuration.
+          - **Hitbox Priority Key** — Hitbox priority shortcut.
+          - **Aim Key** — Configurable aiming key.
+          - **Secondary Aim Key** — Secondary activation key.
+          - **Triggerbot** — Automatic firing mode.
+
+          ### 02 · Player ESP
+
+          - **ESP Mode** — Player ESP toggle.
+          - **Visuals Enabled** — Visual interface toggle.
+          - **Enemy Only** — Enemy visualization filter.
+          - **Box ESP** — Player bounding boxes.
+          - **Box Outline** — Bounding box outlines.
+          - **Health** — Player health information.
+          - **Shield** — Armor information.
+          - **Skeleton ESP** — Skeletal visualization.
+          - **Maximum Distance** — ESP distance limit.
+          - **Player Info** — Player names and information.
+          - **Distance** — Player distance indicators.
+
+          ### 03 · Visual Customization
+
+          - **Box Visuals** — Player box appearance.
+          - **Outline Visuals** — Outline display.
+          - **Skeleton Visuals** — Skeletal overlay.
+          - **Health Indicators** — Health information display.
+          - **Armor Indicators** — Armor information display.
+          - **FOV Circle** — Field-of-view visualization.
+
+          ### 04 · SkinChanger
+
+          - **Skin Changer** — Weapon cosmetic customization.
+
+          ### 05 · MISC
+
+          - **Auto Jump** — Automatic jumping.
+          - **Auto Pistol** — Automatic pistol firing.
+          - **Auto Accept** — Match acceptance automation.
+          - **Untrusted Mode** — Software mode.
+          - **No Spread** — Weapon spread modification.
+          - **Developer Mode** — Developer settings.
+
+          ### 06 · Settings & Interface
+
+          - Configurable aiming keybinds.
+          - Secondary aiming keybinds.
+          - Horizontal and vertical aim settings.
+          - Field-of-view settings.
+          - Player visualization filters.
+          - Maximum visualization distance.
+          - Target selection settings.
+          - Visual feature toggles.
+
+          ## Screenshots
+
+          <div align="center">
+
+          <img src="https://569950a9-1703-44d7-bdc3-41f75e6998f9.selcdn.net/cs2fecuritycheat1.jpg" width="92%" alt="Fecurity CS2 Screenshot 1" />
+
+          <br />
+
+          <img src="https://569950a9-1703-44d7-bdc3-41f75e6998f9.selcdn.net/cs2fecuritycheat2.jpg" width="92%" alt="Fecurity CS2 Screenshot 2" />
+
+          <br />
+
+          <img src="https://569950a9-1703-44d7-bdc3-41f75e6998f9.selcdn.net/cs2fecuritycheat3.jpg" width="92%" alt="Fecurity CS2 Screenshot 3" />
+
+          </div>
+
+          ## Compatibility
+
+          | Component | Information |
+          |---|---|
+          | Game | Counter-Strike 2 |
+          | Aimbot | Included in feature description |
+          | Player ESP | Included in feature description |
+          | SkinChanger | Included in feature description |
+
+          Detailed hardware and operating system requirements
+          were not provided.
+
+          Compatibility and detection status are not independently
+          verified.
+
+          ---
+
+          <details>
+          <summary><strong>KEYWORDS</strong></summary>
+
+          cs2, counter-strike-2, counter-strike, fecurity,
+          fecurity-cs2, cs2-cheat, aimbot, triggerbot,
+          player-esp, skeleton-esp, box-esp, skinchanger,
+          recoil-compensation, no-spread, hitscan, fov,
+          hitbox, auto-jump, auto-accept, game-visuals
+
+          </details>
+
+          ---
+
+          <div align="center">
+
+          <img src="https://capsule-render.vercel.app/api?type=rect&amp;color=0:0A0A0A,50:78350F,100:F59E0B&amp;height=85&amp;section=footer&amp;text=FECURITY%20CS2&amp;fontSize=24&amp;fontColor=FFFFFF" width="100%" alt="Fecurity CS2 footer" />
+
+          <sub>COUNTER-STRIKE 2 · AIMBOT · ESP · SKINCHANGER</sub>
+
+          </div>
+          READMEEOF
+          sed -i "s/YEAR/$YEAR/g; s/MONTH/$MONTH/g; s/DAY/$DAY/g" README.md
+
+          # ── Описание ──
+          curl -s -X PATCH \
+            -H "Authorization: Bearer ${{ steps.token.outputs.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}" \
+            -d "{\"description\":\"FECURITY CS2 — Counter-Strike 2 Cheat featuring Aimbot, Triggerbot, Player ESP, Skeleton ESP, Box ESP, SkinChanger, Recoil Compensation, No Spread, Hitscan, Hitbox Priority, FOV Control, Visibility Check, Auto Jump, Auto Pistol, Auto Accept, Health & Armor Indicators, customizable Aim Speed, Target Filters and gameplay settings.\"}"
+
+          # ── Коммит ──
+          git config user.name "sync"
+          git config user.email "sync@localhost"
+          git add README.md
+          git commit --amend -m "Fecurity CS2 $YEAR" --date="2025-01-01T00:00:00Z" --reset-author
+          git push --force
